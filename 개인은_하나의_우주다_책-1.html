@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>개인은 하나의 우주다 — 책</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#0a0e22; --ink2:#141a3a;
+    --paper:#f4efe2; --paper2:#efe9da; --paper-edge:#e2dac6;
+    --text:#2a2618; --text-soft:#6d6550;
+    --cool:#7c84d6; --cool-deep:#4a51a6;
+    --warm:#bb8a3f; --warm-soft:#c89a55;
+    --frame:#241b12;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; overflow:hidden;
+    background:
+      radial-gradient(1200px 800px at 50% 0%, #2a2336, #14111c 60%, #0c0a12 100%);
+    color:var(--text);
+    font-family:"Noto Serif KR",serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    word-break:keep-all; -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+
+  /* ===== 책 무대 ===== */
+  #stage{position:relative; display:flex; align-items:center; justify-content:center;}
+  #book{
+    position:relative;
+    filter:drop-shadow(0 40px 60px rgba(0,0,0,.55));
+  }
+  /* 펼침면(스프레드) */
+  #spread{
+    position:relative;
+    display:flex;
+    background:var(--frame);
+    border-radius:6px;
+    padding:0;
+    perspective:2600px;
+  }
+  .slot{position:relative; overflow:hidden; background:var(--paper);}
+  .slot.left{border-radius:5px 0 0 5px;}
+  .slot.right{border-radius:0 5px 5px 0;}
+  body.single .slot.left{display:none;}
+
+  /* 중앙 책등 그림자 */
+  #spread::after{
+    content:""; position:absolute; top:0; bottom:0; left:50%; width:46px;
+    transform:translateX(-50%); pointer-events:none; z-index:6;
+    background:linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(60,45,30,.22) 42%, rgba(80,60,40,.30) 50%, rgba(60,45,30,.22) 58%, rgba(0,0,0,0) 100%);
+  }
+  body.single #spread::after{display:none;}
+
+  /* 책장 한 장(넘기는 면) */
+  #flipper{
+    position:absolute; top:0; height:100%;
+    transform-style:preserve-3d;
+    transition:transform .92s cubic-bezier(.22,.58,.26,1);
+    z-index:20; pointer-events:none; visibility:hidden;
+  }
+  #flipper.right{transform-origin:left center;}
+  #flipper.left{transform-origin:right center;}
+  #flipper .face{
+    position:absolute; inset:0; overflow:hidden; backface-visibility:hidden;
+    background:var(--paper);
+  }
+  #flipper .face.back{transform:rotateY(180deg);}
+  /* 넘길 때 음영 */
+  #flipper .shade{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .92s;}
+  #flipper .face.front .shade{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 55%);}
+  #flipper .face.back  .shade{background:linear-gradient(270deg,rgba(0,0,0,.28),transparent 55%);}
+
+  /* 페이지 면 공통 */
+  .page-inner{
+    position:relative; width:100%; height:100%;
+    padding:var(--padY) var(--padX) calc(var(--padY) + 26px);
+    background:
+      linear-gradient(var(--paper),var(--paper)) padding-box,
+      radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,.5), transparent 40%);
+    background-color:var(--paper);
+    overflow:hidden;
+  }
+  /* 종이 질감 + 안쪽(책등쪽) 음영 */
+  .slot.right .page-inner, #flipper.right .face.front .page-inner, #flipper.left .face.back .page-inner{
+    box-shadow:inset 14px 0 26px -18px rgba(70,52,30,.5);
+  }
+  .slot.left .page-inner, #flipper.right .face.back .page-inner, #flipper.left .face.front .page-inner{
+    box-shadow:inset -14px 0 26px -18px rgba(70,52,30,.5);
+  }
+  .page-inner::before{ /* 미세한 결 */
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
+    background-image:repeating-linear-gradient(0deg, rgba(120,90,50,.025) 0 2px, transparent 2px 4px);
+    mix-blend-mode:multiply;
+  }
+
+  .page-content{position:relative; z-index:1; height:100%;}
+  .page-content p{
+    margin:0 0 .8em; text-align:justify; line-height:1.9;
+    font-size:var(--fs); color:var(--text);
+  }
+  .page-content p.lead{
+    font-family:"Nanum Myeongjo",serif; font-size:calc(var(--fs) + 2px);
+    line-height:1.85; color:#3a3320; margin-bottom:1em;
+  }
+  .page-content h3{
+    font-family:"Nanum Myeongjo",serif; font-weight:700;
+    font-size:calc(var(--fs) + 3px); color:var(--cool-deep);
+    margin:1.3em 0 .55em; display:flex; align-items:center; gap:.5em;
+  }
+  .page-content h3::before{content:""; width:13px; height:1px; background:var(--warm); flex:none;}
+  .page-content blockquote.pull{
+    margin:1.1em 0; padding:.1em 0 .1em 1em; border-left:2px solid var(--warm);
+    font-family:"Nanum Myeongjo",serif; font-style:italic; color:var(--cool-deep);
+    font-size:calc(var(--fs) + 1px); line-height:1.8;
+  }
+  /* 장 시작 */
+  .chap-open{padding-top:1.2em; margin-bottom:1.6em;}
+  .chap-num{
+    font-family:"Nanum Myeongjo",serif; font-weight:800; font-size:46px;
+    color:var(--warm); line-height:1;
+  }
+  .chap-kicker{
+    font-family:"Nanum Myeongjo",serif; letter-spacing:.32em; font-size:11px;
+    text-transform:uppercase; color:var(--text-soft); margin:.9em 0 .3em;
+  }
+  .chap-title{
+    font-family:"Nanum Myeongjo",serif; font-weight:800;
+    font-size:calc(var(--fs) + 11px); line-height:1.25; margin:.1em 0 0; color:#2a2618;
+  }
+  .chap-open .rule{height:1px; background:var(--paper-edge); margin-top:1em;}
+
+  .folio{
+    position:absolute; bottom:12px; font-size:11px; color:var(--text-soft);
+    letter-spacing:.08em; font-family:"Nanum Myeongjo",serif;
+  }
+  .slot.left .folio, #flipper .face.back .folio{left:var(--padX);}
+  .slot.right .folio, #flipper .face.front .folio{right:var(--padX);}
+  body.single .folio{right:var(--padX); left:auto;}
+
+  /* ===== 표지 ===== */
+  .cover,.inside,.backcover{
+    position:absolute;
+    top:calc(var(--padY) * -1);
+    left:calc(var(--padX) * -1);
+    right:calc(var(--padX) * -1);
+    bottom:calc((var(--padY) + 26px) * -1);
+  }
+  .cover{
+    overflow:hidden; color:#eef0fb;
+    background:
+      radial-gradient(900px 600px at 70% 20%, rgba(124,132,214,.28), transparent 60%),
+      radial-gradient(760px 540px at 24% 84%, rgba(187,138,63,.18), transparent 60%),
+      linear-gradient(180deg,#070a1c, var(--ink) 48%, var(--ink2));
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:8% 9%;
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .cover .sky{position:absolute; inset:0; pointer-events:none;}
+  .cover .sky i{position:absolute; border-radius:50%; background:#dfe4ff; opacity:.18; animation:tw 4s ease-in-out infinite;}
+  @keyframes tw{0%,100%{opacity:.12}50%{opacity:.8}}
+  .cover .meet{position:relative; width:150px; height:84px; margin-bottom:7%;}
+  .cover .orb{position:absolute; top:50%; transform:translateY(-50%); border-radius:50%;}
+  .cover .orb.a{left:8px; width:54px; height:54px; background:radial-gradient(circle at 34% 32%,#c7ccff,var(--cool-deep) 72%); box-shadow:0 0 28px 5px rgba(124,132,214,.55); animation:f1 7s ease-in-out infinite;}
+  .cover .orb.b{right:8px; width:38px; height:38px; background:radial-gradient(circle at 34% 32%,#ffe6bf,var(--warm) 72%); box-shadow:0 0 22px 4px rgba(187,138,63,.5); animation:f2 7s ease-in-out infinite;}
+  .cover .br{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:58px; height:1px; background:linear-gradient(90deg,rgba(124,132,214,.8),rgba(187,138,63,.8)); opacity:.6;}
+  @keyframes f1{0%,100%{transform:translateY(-50%)}50%{transform:translateY(-66%)}}
+  @keyframes f2{0%,100%{transform:translateY(-50%)}50%{transform:translateY(-34%)}}
+  .cover .eyebrow{font-size:10px; letter-spacing:.4em; text-transform:uppercase; color:#a6adda; margin-bottom:1.4em; font-weight:300;}
+  .cover h1{font-family:"Nanum Myeongjo",serif; font-weight:800; font-size:clamp(26px,7vw,46px); line-height:1.15; margin:0;}
+  .cover .sub{margin-top:1.2em; color:#c3c8e6; font-weight:300; font-size:clamp(11px,2.6vw,14px);}
+  .cover .thesis{margin-top:2.4em; font-family:"Nanum Myeongjo",serif; font-style:italic; color:#9aa2d4; font-size:clamp(12px,2.6vw,15px);}
+  .cover .byline{margin-top:1.6em; font-family:"Nanum Myeongjo",serif; font-weight:700; letter-spacing:.12em; color:#d7dbf2; font-size:clamp(12px,2.8vw,15px);}
+  .cover .author{position:absolute; bottom:7%; font-size:11px; letter-spacing:.2em; color:#7c84b4;}
+
+  /* 안쪽 표지 / 뒤표지 */
+  .inside{position:absolute; background:linear-gradient(135deg,#161024,#0d0a16); border:1px solid rgba(255,255,255,.04);}
+  .backcover{
+    position:absolute; color:#cfd3ec; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:12%;
+    background:linear-gradient(180deg,var(--ink2),var(--ink));
+    border:1px solid rgba(255,255,255,.05);
+  }
+  .backcover .mark{font-size:20px; color:var(--warm); margin-bottom:1.2em;}
+  .backcover .q{font-family:"Nanum Myeongjo",serif; font-style:italic; font-size:15px; line-height:1.9; color:#e7e9f6; max-width:24em;}
+  .backcover .t{margin-top:2em; font-size:11px; letter-spacing:.18em; color:#8a90c0;}
+
+  /* ===== 조작/UI ===== */
+  .zone{position:absolute; top:0; bottom:0; width:30%; z-index:15; cursor:pointer;}
+  .zone.prev{left:0;} .zone.next{right:0;}
+  #controls{
+    margin-top:20px; display:flex; align-items:center; gap:18px; color:#cdd2ea;
+    font-family:"Nanum Myeongjo",serif;
+  }
+  #controls button{
+    background:rgba(255,255,255,.06); color:#e7e9f6; border:1px solid rgba(255,255,255,.14);
+    width:44px; height:44px; border-radius:50%; font-size:18px; cursor:pointer;
+    display:grid; place-items:center; transition:.2s;
+  }
+  #controls button:hover:not(:disabled){background:rgba(255,255,255,.14);}
+  #controls button:disabled{opacity:.3; cursor:default;}
+  #pagelabel{min-width:96px; text-align:center; font-size:13px; letter-spacing:.06em; color:#aab0d6;}
+  .hint{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+    color:#9aa0c6; font-size:12px; letter-spacing:.04em; background:rgba(10,12,28,.6);
+    padding:7px 14px; border-radius:20px; transition:opacity .6s; font-family:"Noto Serif KR",serif;
+  }
+  #loading{position:fixed; inset:0; display:grid; place-items:center; color:#aab0d6; background:#0c0a12; z-index:99; font-family:"Nanum Myeongjo",serif; letter-spacing:.2em;}
+  #measure{position:fixed; left:-99999px; top:0; visibility:hidden; pointer-events:none;}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;}
+    #flipper{transition:transform .25s linear !important;}
+  }
+</style>
+</head>
+<body>
+<div id="loading">책을 펼치는 중…</div>
+
+<div id="stage">
+  <div id="book">
+    <div id="spread">
+      <div class="slot left"><div class="page-inner"><div class="page-content" id="leftContent"></div></div></div>
+      <div class="slot right"><div class="page-inner"><div class="page-content" id="rightContent"></div></div></div>
+
+      <div id="flipper">
+        <div class="face front"><div class="page-inner"><div class="page-content" id="flipFront"></div></div><div class="shade"></div></div>
+        <div class="face back"><div class="page-inner"><div class="page-content" id="flipBack"></div></div><div class="shade"></div></div>
+      </div>
+
+      <div class="zone prev" id="zonePrev"></div>
+      <div class="zone next" id="zoneNext"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btnPrev" aria-label="이전 페이지">‹</button>
+    <div id="pageLabel">— / —</div>
+    <button id="btnNext" aria-label="다음 페이지">›</button>
+  </div>
+</div>
+
+<div class="hint" id="hint">좌우를 누르거나 ← → 키로 책장을 넘기세요</div>
+
+<!-- 측정용 숨김 페이지 -->
+<div id="measure"><div class="page-inner"><div class="page-content" id="measureContent"></div></div></div>
+
+<script>
+/* ====================== 본문 데이터 ====================== */
+const CHAPTERS = [
+  { ch:"序", kicker:"Prologue", title:"들어가며 — 개인은 하나의 우주다", blocks:[
+    {t:"lead", x:"개인은 하나의 우주다."},
+    {t:"p", x:"다른 개인과 물리적으로 소통하는 것은 가능하다. 그러나 그 소통을 어떻게 해석하느냐는 개인, 곧 저마다의 우주마다 다르다. 같은 말을 듣고도 다르게 받아들이고, 같은 풍경을 보고도 다른 것을 본다."},
+    {t:"p", x:"우리는 각자 다른 경험을 했고, 다른 DNA를 가졌으며, 다른 환경에서 자랐다. 다른 가족과 다른 친척, 다른 먹을거리와 다른 집. 이런 차이들이 쌓여 사람은 서로 많이 다른 존재가 된다. 인식이 다르고 능력이 다르다."},
+    {t:"p", x:"지금 이 순간을 들여다보아도 그렇다. 서로 필요한 것이 다르다. 배고픈 정도가 다르고, 먹고 싶은 메뉴가 다르고, 하고 싶은 일이 다르다. 입은 옷이 다르고, 풍기는 향기가 다르고, 가진 재산이 다르다. 아는 것이 다르고, 알고 싶은 것이 다르며, 지금 하고 있는 일이 다르다."},
+    {t:"p", x:"시간이 흐르고 나이가 들수록 다른 점은 더 넓고 깊게 드러나고, 우리는 그 차이를 더 또렷이 인식하게 된다. 이것이 나이가 들수록 더 외로워지고 고독해지는 이유 중 하나다."},
+    {t:"h", x:"관계에는 인내와 기다림이 필요하다"},
+    {t:"p", x:"누군가와 인간관계를 맺는다는 것은 때로 엄청난 인내와 기다림을 요구한다. 왜냐하면 상대는 나와 다르기 때문이다."},
+    {t:"p", x:"상대가 나를 온전히 이해해 주기를 바라는 것은, 확률이 낮은 일을 바라는 것과 같다. 설사 상대가 나를 이해한 것처럼 느껴진다 해도, 그것은 나의 착각이거나, 혹은 다른 목적을 가진 상대에게 이용당하고 있는 상황일 수도 있다. 반대로 내가 상대를 온전히 이해한다는 것 역시 대단히 어려운 일이다."},
+    {t:"h", x:"나조차 매 순간 다른 우주다"},
+    {t:"p", x:"과거의 나와 지금의 나, 그리고 미래의 나는 서로 다르다고 볼 수 있다. 신체의 나이가 다르고 쌓인 경험이 다르다. 상당 부분 같지만, 엄밀히 보면 다르다. 매 순간 욕구와 욕망과 필요가 달라진다."},
+    {t:"p", x:"그래서 지금 내가 좋다고 여기는 것도 시간이 흐르면 좋지 않게 느껴질 수 있고, 어쩌면 아예 관심의 대상이 아니게 될 수도 있다. 당연히 나와 다른 상대도 마찬가지다. 같은 것을 두고도 누군가는 좋아하고, 누군가는 싫어하며, 누군가는 전혀 관심이 없다."},
+    {t:"h", x:"역지사지, 그리고 사랑"},
+    {t:"pull", x:"상대가 나와 다름을 인정하고, 상대의 입장에서 ‘그럴 수도 있겠구나’ 하고 헤아리는 것 — 이것이 역지사지(易地思之)이고, 더 넓게 보면 사랑이다."},
+    {t:"p", x:"물론 상대를 이해할 수는 있어도, 극단적인 상황에서 무언가를 선택해야 한다면 대부분의 사람은 자신의 이익을 극대화하는 쪽을 택한다. 자신이 아닌 상대의 이익을 택하는 사람은, 자신을 생각하는 범위가 육체적인 자기 자신을 넘어서서 상대나 이념, 혹은 조직을 자신과 동일시하는 사람이라고 볼 수 있다."},
+    {t:"h", x:"관계는 결국 이해관계 위에 선다"},
+    {t:"p", x:"상대가 좋다는 것은, 지금 나에게 그 상대가 이익이 되기 때문인 경우가 많다. 이익이 되지 않으면 관심이 사라지거나 싫어지게 된다. 상대 입장에서도 마찬가지다. 지금 당장 내가 이익이 되거나, 과거에 이익이 되었거나, 앞으로 이익이 되리라 여겨질 때 상대는 나를 좋아한다. 그렇지 않으면 나에게 무관심하거나 나를 싫어한다."},
+    {t:"p", x:"내가 젊고 한창 능력이 있을 때는 나를 좋아하는 사람이 많다. 그러나 내가 늙거나 병들었을 때는 사람들이 나에게 별 관심이 없다. 더 강한 사람을 좋아하느라 바쁘기 때문이다."},
+    {t:"p", x:"개인 간의 관계가 이렇게 이해관계에 따라 좋아지고 나빠지고 무관심해지듯, 개인과 조직의 관계, 조직과 조직의 관계도 본질은 비슷하다. 이 책은 이러한 시선 위에서 우리가 살아가며 맺는 여러 관계를 하나씩 들여다본다. 차갑게 보일 수도 있는 이 관점은, 사실 환상을 걷어내고 관계를 더 오래, 더 건강하게 이어가기 위한 출발점이다."},
+  ]},
+  { ch:"1", kicker:"Friends", title:"친구 관계", blocks:[
+    {t:"lead", x:"친구는 우리가 스스로 선택하는 거의 유일한 관계다. 가족도 친척도 주어지는 것이지만, 친구는 수많은 우주 가운데 내가 가까이 둔 우주다."},
+    {t:"p", x:"그래서 친구 관계에는 ‘선택’이라는 자유와 함께 ‘선택받지 못할 수도 있다’는 불안이 함께 깃든다. 두 사람이 친구가 되는 순간을 들여다보면, 대개 그 시점에 서로의 우주가 맞닿는 무언가가 있다. 같은 학교, 같은 동네, 같은 취미, 같은 처지. 함께 있으면 즐겁거나, 외롭지 않거나, 도움이 되거나, 위로가 된다. 정직하게 말하면 친구 사이에도 이익은 흐른다. 다만 그 이익이 돈처럼 눈에 보이지 않고 정서적 위안, 소속감, 재미, 안정감의 모습을 띨 뿐이다."},
+    {t:"h", x:"멀어지는 것은 배신이 아니다"},
+    {t:"p", x:"어릴 적 둘도 없던 친구와 어느새 연락이 끊긴 경험은 누구에게나 있다. 우리는 그것을 종종 배신이나 변심으로 받아들인다. 그러나 ‘개인은 하나의 우주’라는 시선에서 보면, 그것은 두 우주가 서로 다른 궤도로 멀어진 자연스러운 현상에 가깝다. 진학과 취업, 결혼과 이사, 가치관의 변화가 두 사람을 다른 곳으로 데려간다. 한때 겹쳤던 관심사와 필요가 더 이상 겹치지 않게 된 것이다."},
+    {t:"p", x:"이 사실을 받아들이면 멀어진 친구에게 품는 원망이 옅어진다. 그는 변한 것이 아니라, 단지 자신의 우주를 살아가고 있을 뿐이다. 나 역시 그렇다."},
+    {t:"h", x:"오래가는 우정의 조건"},
+    {t:"p", x:"그럼에도 평생을 가는 우정이 있다. 이런 우정은 보통 ‘이익’만이 유일한 접착제가 아닐 때 성립한다. 상대가 잘나갈 때만이 아니라 무너졌을 때에도 곁에 남고, 내가 더 이상 그에게 줄 것이 없어 보일 때에도 떠나지 않는 관계. 이는 한쪽이 자신의 범위를 넓혀 친구를 자기 자신처럼 여길 때 가능해진다. 들어가며에서 말한, 자기를 생각하는 범위가 육체적 자아를 넘어서는 그 사랑이다."},
+    {t:"p", x:"그러니 친구에게 너무 많은 이해를 기대하기보다, 다른 우주가 잠시 내 곁에 머물러 주는 것에 대한 고마움으로 대하는 편이 좋다. 기대가 낮을수록 우정은 가벼워지고, 가벼울수록 오래간다."},
+  ]},
+  { ch:"2", kicker:"Colleagues", title:"동료 관계", blocks:[
+    {t:"lead", x:"동료는 친구와 닮았지만 결정적으로 다르다. 우리는 동료를 선택하지 않는다."},
+    {t:"p", x:"같은 조직, 같은 목표, 같은 공간이라는 외부 조건이 우리를 한자리에 묶어 놓았을 뿐이다. 서로 다른 우주들이, 공동의 일이라는 한 점에서 만난 사이다. 그래서 동료 관계의 이익은 비교적 분명하다. 우리는 ‘함께 일하기 때문에’ 함께 있다. 협력하면 일이 잘 풀리고, 잘 풀리면 서로에게 이익이 된다. 그러나 같은 자리에는 경쟁도 함께 있다. 한정된 평가와 승진, 인정 앞에서 동료는 협력자인 동시에 경쟁자가 된다. 이 두 얼굴이 공존하는 것이 동료 관계의 본질이다."},
+    {t:"h", x:"동료를 친구로 착각할 때"},
+    {t:"p", x:"가장 흔한 오해는 동료를 친구로 착각하는 것이다. 매일 오랜 시간을 함께 보내다 보면 친밀감이 쌓이고, 그 친밀감을 우정으로 오인하기 쉽다. 그러나 그 친밀함의 상당 부분은 ‘같은 일’이라는 조건 위에 서 있다. 그 조건이 사라지면 — 한쪽이 퇴사하거나 부서가 바뀌면 — 관계도 함께 옅어지는 경우가 많다. 그것을 미리 알아 두면, 훗날 서운함이 줄어든다."},
+    {t:"h", x:"좋은 동료가 된다는 것"},
+    {t:"p", x:"이 사실이 동료 관계를 냉소적으로 만들 필요는 없다. 오히려 솔직한 인식 위에서 더 성숙한 협력이 가능해진다. 서로의 우주가 다름을 인정하고, 상대의 입장에서 그의 사정을 헤아려 주는 것. 내 일이 아닌 일을 한 번 도와주는 것. 공을 다투기보다 나누는 것. 이런 행동이 쌓일 때 동료는 단순한 이해관계를 넘어, 함께 있고 싶은 사람이 된다."},
+    {t:"p", x:"동료에게 완벽한 이해를 바라지 말되, 함께 일하는 동안만큼은 서로의 짐을 조금씩 나눠 드는 것 — 그것으로 충분하다."},
+  ]},
+  { ch:"3", kicker:"Boss & Staff", title:"사장님과 직원 관계", blocks:[
+    {t:"lead", x:"사장과 직원의 관계는, 이해관계가 가장 투명하게 드러나는 관계다."},
+    {t:"p", x:"직원은 노동과 시간을 내어 주고, 사장은 그 대가로 보수를 지급한다. 이 교환이 관계의 토대다. 여기에는 권력과 이익의 비대칭이 처음부터 들어 있다. 두 우주는 각자의 이익을 극대화하려 한다. 사장은 더 적은 비용으로 더 큰 성과를 원하고, 직원은 더 나은 보상과 성장, 안정을 원한다. 이 두 방향이 늘 일치하지는 않는다. 그래서 이 관계에는 본질적인 긴장이 흐른다. 이 긴장을 숨기지 않고 인정하는 편이, 서로에 대한 막연한 원망을 줄여 준다."},
+    {t:"h", x:"‘우리는 가족’이라는 말의 함정"},
+    {t:"p", x:"회사가 ‘우리는 한 가족’이라고 말할 때, 직원은 조심할 필요가 있다. 가족이라는 언어는 따뜻하지만, 종종 노동의 대가를 정서적 헌신으로 바꿔 받으려는 수사로 쓰인다. 동시에 직원도 회사가 끝까지 자신을 책임져 주리라 기대해서는 안 된다. 들어가며에서 말했듯, 내가 한창 능력이 있을 때 사람들은 나를 찾지만, 그 능력이 다하면 시선은 더 강한 곳으로 옮겨간다. 조직과 개인의 관계도 본질은 같다."},
+    {t:"h", x:"그래도 좋은 관계는 가능하다"},
+    {t:"p", x:"그렇다면 이 관계는 차가운 거래로만 끝나야 할까. 그렇지 않다. 좋은 사장은 자신의 범위를 직원에게까지 넓히는 사람이다. 직원의 성장과 형편을 자기 일처럼 여기고, 어려울 때 함께 견디려는 사람. 좋은 직원 역시 회사의 사정을 자기 일처럼 헤아리는 사람이다. 이렇게 서로가 자신을 조금씩 넘어설 때, 거래는 신뢰가 된다."},
+    {t:"p", x:"다만 그 신뢰는 ‘공짜로 주어진 가족애’가 아니라, 정당한 교환 위에서 쌓아 올린 선택임을 기억해야 한다. 기대를 환상에 두지 않고 현실에 두는 사람이, 결국 더 오래 좋은 관계를 유지한다."},
+  ]},
+  { ch:"4", kicker:"Teacher & Student", title:"스승과 제자 관계", blocks:[
+    {t:"lead", x:"스승과 제자의 관계는 ‘성장’과 ‘전수’를 향해 놓인 관계다."},
+    {t:"p", x:"한쪽은 더 많이 알고 더 멀리 가 본 우주이고, 다른 한쪽은 그 길을 따라 자신의 우주를 넓혀 가려는 사람이다. 지식과 경험의 비대칭이 이 관계의 출발점이다. 여기에도 이익은 흐른다. 제자는 배움이라는 이익을 얻고, 스승은 가르침을 통해 의미와 보람, 때로는 자신이 세상에 남긴다는 흔적, 그리고 솔직히 말하면 인정받는 기쁨을 얻는다. 이 이익이 건강하게 흐를 때 두 사람은 함께 자란다."},
+    {t:"h", x:"가르침이 어려운 이유"},
+    {t:"p", x:"가르침이 어려운 이유는, 스승의 우주와 제자의 우주가 다르기 때문이다. 스승에게 당연한 것이 제자에게는 낯설고, 제자가 막힌 지점을 스승은 이미 잊어버렸을 수 있다. 좋은 스승은 자신의 앎을 그대로 쏟아붓는 사람이 아니라, 제자의 우주로 건너가 그 자리에서 다시 설명할 줄 아는 사람이다. 이것이 가르침에서의 역지사지다."},
+    {t:"h", x:"청출어람, 그리고 떠나보냄"},
+    {t:"p", x:"진정한 스승의 사랑은, 제자가 자신을 넘어서기를 바라는 마음에서 드러난다. 제자가 스승보다 더 멀리 가고(청출어람), 끝내 스승의 곁을 떠나 자신의 길을 갈 때 — 거기에는 서운함과 자랑스러움이 함께 있다. 스승이 자신의 범위를 제자에게까지 넓힌 사람이라면, 제자의 성취를 곧 자신의 성취처럼 기뻐할 수 있다."},
+    {t:"p", x:"제자 역시 언젠가 스승이 틀릴 수 있음을, 스승 또한 하나의 불완전한 우주임을 알게 된다. 그 깨달음에 실망하지 않고 받은 것에 감사할 수 있다면, 그는 잘 배운 사람이다."},
+  ]},
+  { ch:"5", kicker:"Parent & Child", title:"부모와 자식 관계", blocks:[
+    {t:"lead", x:"부모와 자식의 관계는, 이 책의 ‘이해관계’라는 시선이 가장 시험받는 자리다."},
+    {t:"p", x:"많은 부모는 돌려받을 것을 계산하지 않고 자식에게 자신을 내어 준다. 이는 들어가며에서 말한 ‘자신의 범위를 육체적 자아 너머로 넓히는’ 사랑의 가장 강력한 사례다. 부모는 자식을 또 하나의 자기 자신으로 여긴다. 그러나 바로 거기에 깊은 진실이 숨어 있다. 부모가 자식을 자신의 연장으로 느낄지라도, 자식은 처음부터 끝까지 ‘다른 우주’라는 사실이다. 다른 시대에 태어나 다른 경험을 하고, 부모가 겪지 못한 세계를 살아간다. 부모의 사랑이 아무리 깊어도, 자식의 우주를 부모의 우주로 만들 수는 없다."},
+    {t:"h", x:"사랑이 통제가 될 때"},
+    {t:"p", x:"부모의 사랑이 어긋나는 지점은 대개 여기다. 자식을 자신의 연장으로 여기는 마음이, 자식의 우주를 자기 뜻대로 다스리려는 통제로 바뀔 때다. ‘다 너를 위해서’라는 말 뒤에는, 종종 자식을 자신과 동일시한 부모의 욕망이 숨어 있다. 진짜 사랑은 자식이 나와 다른 우주임을 인정하고, 그 우주가 스스로 펼쳐지도록 지켜보는 데서 시작한다."},
+    {t:"h", x:"세대라는 거리, 그리고 외로움"},
+    {t:"p", x:"자식은 자라며 부모에게서 멀어진다. 그것은 잘 자라고 있다는 증거이기도 하다. 부모는 그 거리 앞에서 외로움을 느낀다. 한때 내 품이 세상의 전부였던 아이가, 이제 자신만의 우주를 가지고 부모가 모르는 곳을 살아간다. 이 외로움은 나이가 들수록 더 또렷해지는, 들어가며에서 말한 그 고독의 한 모습이다."},
+    {t:"p", x:"그러나 자식이 떠나는 것을 상실로만 보지 않을 수도 있다. 다른 우주 하나를 세상에 잘 내보냈다는 것, 그 자체로 부모의 사랑은 이미 완성된 것이다. 자식 또한 언젠가 부모가 자신을 위해 얼마나 많은 것을 내어 주었는지를, 자신이 부모가 되어서야 비로소 헤아리게 된다."},
+  ]},
+  { ch:"6", kicker:"Married Couple", title:"부부 관계", blocks:[
+    {t:"lead", x:"부부는, 성인이 된 두 우주가 평생을 함께하기로 선택한 관계다."},
+    {t:"p", x:"흔히 ‘둘이 하나가 된다’고 말하지만, 그것은 아름다운 이상일 뿐 사실과는 다르다. 두 우주는 결코 완전히 하나가 되지 않는다. 다만 가장 가까이에서 나란히 돌 뿐이다. 그래서 부부 사이에는 매일 작은 마찰이 인다. 식성이 다르고, 잠버릇이 다르고, 돈을 대하는 태도가 다르고, 화나는 지점이 다르다. 이 차이들은 결함이 아니라, 애초에 다른 우주가 만났다는 당연한 증거다. 차이가 있다는 사실에 놀라기보다, 차이가 있는 것이 정상임을 받아들이는 데서 부부 생활은 한결 편안해진다."},
+    {t:"h", x:"끌림에서 사랑으로"},
+    {t:"p", x:"두 사람을 처음 끌어당긴 것은 대개 매력과 이익이다. 젊음, 능력, 외모, 안정감 같은 것들. 들어가며에서 말했듯, 그런 이익이 있을 때 사람은 서로를 좋아한다. 그러나 세월이 흐르면 젊음은 시들고 능력은 변하며, 처음의 끌림은 옅어진다. 끌림에만 기댄 관계가 흔들리는 것은 이 때문이다."},
+    {t:"p", x:"끌림이 사랑으로 자라야 부부는 오래간다. 여기서 사랑이란, 상대가 나와 다른 우주임을 매일 새롭게 인정하고, 그의 입장에서 헤아리기를 멈추지 않는 역지사지의 반복이다. 사랑은 감정이라기보다, 매일 다시 선택하는 행동에 가깝다."},
+    {t:"h", x:"변해 가는 두 우주를 견디기"},
+    {t:"p", x:"더 어려운 진실은, 두 우주가 모두 끊임없이 변한다는 것이다. 들어가며에서 말했듯 과거의 나와 지금의 나조차 다르다. 내가 변하고 상대도 변하니, 부부는 사실 평생 동안 ‘조금씩 다른 사람’과 다시 만나며 살아가는 셈이다."},
+    {t:"p", x:"그러므로 부부에게 필요한 것은 ‘이미 다 안다’는 자만이 아니라, ‘아직 다 모른다’는 겸손이다. 오랜 부부일수록 서로를 다 안다고 여기지만, 그 확신이 오히려 거리를 만든다. 변해 가는 상대의 우주에 계속 관심을 두는 것 — 그것이 평생을 함께 견디게 하는 힘이다."},
+  ]},
+  { ch:"7", kicker:"Relatives", title:"친척 관계", blocks:[
+    {t:"lead", x:"친척은 피로 묶였지만 선택하지 않은 관계다. 친구는 고를 수 있어도 친척은 주어진다."},
+    {t:"p", x:"어쩌면 가치관도, 사는 방식도 나와 전혀 다른 우주가, 단지 같은 핏줄이라는 이유로 내 삶에 들어와 있다. 그래서 친척 관계에는 ‘가깝지도 멀지도 않은’ 특유의 어색함이 흐른다. 친척 사이에도 이익은 작동한다. 명절에 오가는 정과 도움, 경조사에서의 부조, 때로는 상속과 재산을 둘러싼 긴장까지. 평소엔 무관심하다가도 이익이 걸리면 갑자기 가까워지거나 멀어지는 모습은, 들어가며에서 말한 이해관계의 작동을 가장 적나라하게 보여 주기도 한다."},
+    {t:"h", x:"의무와 진심 사이"},
+    {t:"p", x:"친척 관계의 많은 부분은 ‘의무’로 이루어진다. 명절이니까 모이고, 가족이니까 챙긴다. 이 의무가 무거울 때 사람들은 친척 관계를 부담으로 느낀다. 그러나 의무를 진심으로 착각하지 않는 것이 오히려 건강하다. 의무는 의무대로 적당히 지키되, 진짜 마음이 가는 친척에게는 의무를 넘어선 정을 나누면 된다. 모든 친척과 깊을 필요는 없다."},
+    {t:"h", x:"적당한 거리의 지혜"},
+    {t:"p", x:"친척은 너무 가까우면 상처를 주고받기 쉽고, 너무 멀면 핏줄의 의미가 사라진다. 그래서 친척 관계에는 ‘적당한 거리’의 지혜가 필요하다. 서로 다른 우주임을 인정하고, 명절 며칠의 다름은 며칠로 흘려보내며, 비교와 참견을 삼가는 것. 가까운 사이일수록 ‘그럴 수도 있지’ 하고 넘기는 여유가 관계를 오래 지켜 준다."},
+  ]},
+  { ch:"8", kicker:"Neighbors", title:"이웃 관계", blocks:[
+    {t:"lead", x:"이웃은 피로 묶이지도, 일로 묶이지도 않은, 오직 ‘가까이 산다’는 이유 하나로 이어진 관계다."},
+    {t:"p", x:"인간관계 가운데 가장 얇은 끈일지 모른다. 서로의 이름조차 모른 채 벽 하나, 복도 하나를 사이에 두고 살아가는 시대다. 그러나 얇다고 해서 사소한 것은 아니다. 층간 소음, 주차, 쓰레기, 공동 공간 — 이웃은 일상에서 가장 자주 부딪히는 우주이기도 하다. 멀리 있는 친척보다 가까운 이웃이 낫다는 옛말은, 이 작은 상호의존을 잘 짚어 낸 말이다."},
+    {t:"h", x:"얇은 관계의 예의"},
+    {t:"p", x:"이웃 관계의 핵심은 ‘배려’와 ‘경계’의 균형이다. 서로 다른 생활 방식을 가진 우주들이 가까이 붙어 사는 만큼, 내 편리가 상대의 불편이 될 수 있음을 늘 의식해야 한다. 동시에 지나친 간섭과 사생활 침범은 얇은 관계를 단숨에 불편한 관계로 만든다. 적당한 인사, 적당한 거리, 그리고 폐를 끼치지 않으려는 최소한의 마음 — 이웃에게는 이것으로 충분하다."},
+    {t:"h", x:"작은 연결의 가치"},
+    {t:"p", x:"현대의 익명성 속에서 이웃은 점점 ‘없는 사람’이 되어 간다. 그러나 재난이나 위기의 순간, 가장 먼저 손을 내밀 수 있는 사람은 결국 가까이 있는 이웃이다. 깊은 우정까지는 아니어도, 얼굴을 알고 가벼운 인사를 나누는 것만으로 우리는 조금 덜 외로워진다. 이웃은 큰 사랑을 요구하지 않는다. 다만 같은 공간을 함께 쓰는 다른 우주에 대한 작은 존중을 요구할 뿐이다."},
+  ]},
+  { ch:"9", kicker:"Lovers", title:"애인 관계", blocks:[
+    {t:"lead", x:"애인 관계는, 두 우주가 하나가 되려고 가장 뜨겁게 시도하는 자리다."},
+    {t:"p", x:"부부가 제도와 시간 위에 선 관계라면, 애인은 감정과 욕망이 가장 강렬하게 타오르는 관계다. 그래서 가장 황홀하고, 동시에 가장 불안정하다. 사랑에 빠진 순간, 우리는 ‘이 사람만큼은 나를 완전히 이해한다’고 느낀다. 그러나 들어가며에서 말했듯, 그것은 종종 착각이다. 강렬한 감정은 두 우주의 차이를 잠시 보이지 않게 만들 뿐, 차이를 없애지는 못한다. 그래서 시간이 지나 콩깍지가 벗겨지면, 가려져 있던 다름이 한꺼번에 드러난다."},
+    {t:"h", x:"끌림은 이익이다"},
+    {t:"p", x:"애인 관계는 이해관계가 감정의 옷을 입고 나타나는 관계다. 상대의 매력, 함께 있을 때의 즐거움, 채워지는 외로움 — 이 모두가 지금 나에게 이익이 되기에 상대가 좋은 것이다. 이익이 사라지거나 더 큰 끌림이 나타나면 마음은 흔들린다. 이것을 냉정하다 여길 수도 있지만, 오히려 이 사실을 알면 상대에게 영원한 감정을 강요하지 않게 되고, 식어 가는 마음을 두고 자신을 탓하며 괴로워하지도 않게 된다."},
+    {t:"h", x:"열정에서 사랑으로 건너가기"},
+    {t:"p", x:"애인 관계의 갈림길은, 열정이 식은 그 자리에서 드러난다. 차이가 보이기 시작할 때 ‘이 사람은 나와 안 맞아’ 하고 돌아서는 길이 있고, ‘이 사람은 나와 다른 우주구나’ 하고 받아들이며 역지사지로 건너가는 길이 있다. 후자를 택할 때, 들끓던 열정은 비로소 사랑으로 자란다."},
+    {t:"p", x:"진짜 사랑은 상대를 완전히 이해해서 시작되는 것이 아니라, 끝내 다 이해할 수 없음을 알면서도 곁에 있기를 선택하는 데서 시작된다. 그 선택을 매일 새로 할 수 있다면, 두 우주는 비록 하나가 되지는 못해도, 가장 가까운 두 별로 오래 나란히 빛날 수 있다."},
+  ]},
+  { ch:"終", kicker:"Epilogue", title:"맺음말 — 두 우주가 만나는 일", blocks:[
+    {t:"p", x:"지금까지 우리는 친구에서 애인에 이르기까지, 우리가 살며 맺는 관계들을 하나씩 들여다보았다. 관계의 종류는 저마다 달랐지만, 그 밑바닥에 흐르는 진실은 하나였다. 모든 관계는 결국, 서로 다른 두 우주가 만나는 일이라는 것이다."},
+    {t:"p", x:"개인은 하나의 우주다. 우리는 서로 다른 경험과 DNA와 환경을 지고, 매 순간 다른 것을 필요로 하며, 시간과 함께 끊임없이 변해 간다. 그래서 누군가에게 온전히 이해받는 일은 드물고, 나이가 들수록 그 다름은 더 또렷해져 우리를 외롭게 한다."},
+    {t:"p", x:"그러나 이 책이 말하려는 것은 외로움에 머무르자는 것이 아니다. 다름을 직시하는 일은, 환상을 걷어내고 관계를 더 단단히 세우기 위한 출발점이다. 상대에게 완전한 이해를 강요하지 않을 때 관계는 가벼워지고, 가벼울 때 오래간다. 이익으로 시작된 끌림이라도, 자신의 범위를 상대에게까지 넓혀 그를 자기 자신처럼 여길 때, 그 관계는 거래를 넘어 사랑이 된다."},
+    {t:"pull", x:"결국 우리가 할 수 있는 일은 하나다. 상대가 나와 다른 우주임을 인정하고, 그의 자리에서 ‘그럴 수도 있겠구나’ 하고 헤아리는 것. 그것이 역지사지이고, 더 넓게 보면 사랑이다."},
+    {t:"p", x:"두 우주는 끝내 하나가 되지 못한다. 하지만 서로를 향해 조금씩 다가서며 나란히 빛나는 일 — 어쩌면 그것이 우리가 바랄 수 있는 가장 아름다운 관계의 모습일 것이다."},
+  ]},
+];
+
+/* ====================== 면(faces) 구성 ====================== */
+const COVER_HTML = `
+  <div class="cover">
+    <div class="sky" id="sky"></div>
+    <div class="meet"><span class="br"></span><span class="orb a"></span><span class="orb b"></span></div>
+    <div class="eyebrow">인간관계에 대하여</div>
+    <h1>개인은<br/>하나의 우주다</h1>
+    <div class="sub">— 다름을 안고 살아가는 인간관계에 대하여 —</div>
+    <div class="thesis">관계는 두 우주가 만나는 일이다.</div>
+    <div class="byline">알파남 Claude 지음</div>
+    <div class="author">친구 · 동료 · 사장과 직원 · 스승과 제자 · 부모와 자식 · 부부 · 친척 · 이웃 · 애인</div>
+  </div>`;
+const INSIDE_HTML = `<div class="inside"></div>`;
+const BACK_HTML = `
+  <div class="backcover">
+    <div class="mark">✦</div>
+    <div class="q">두 우주는 끝내 하나가 되지 못한다. 하지만 서로를 향해 조금씩 다가서며 나란히 빛나는 일, 어쩌면 그것이 가장 아름다운 관계의 모습이다.</div>
+    <div class="t">개인은 하나의 우주다</div>
+    <div class="t" style="margin-top:.6em; color:var(--warm-soft);">알파남 Claude 지음</div>
+  </div>`;
+
+function blockHTML(b){
+  if(b.t==="lead")  return `<p class="lead">${b.x}</p>`;
+  if(b.t==="h")     return `<h3>${b.x}</h3>`;
+  if(b.t==="pull")  return `<blockquote class="pull">${b.x}</blockquote>`;
+  return `<p>${b.x}</p>`;
+}
+function chapOpenHTML(c){
+  return `<div class="chap-open"><div class="chap-num">${c.ch}</div><div class="chap-kicker">${c.kicker}</div><h2 class="chap-title">${c.title}</h2><div class="rule"></div></div>`;
+}
+
+/* 측정 페이지로 본문을 페이지 단위로 분할 */
+const measure = document.getElementById("measureContent");
+function paginate(){
+  const flat = [];
+  CHAPTERS.forEach(c=>{
+    flat.push({newPage:true, html:chapOpenHTML(c)});
+    c.blocks.forEach(b=> flat.push({newPage:false, html:blockHTML(b)}));
+  });
+
+  const pages=[];
+  measure.innerHTML="";
+  const flush=()=>{ if(measure.innerHTML.trim()!==""){ pages.push(measure.innerHTML); measure.innerHTML=""; } };
+  for(const blk of flat){
+    if(blk.newPage && measure.innerHTML.trim()!=="") flush();
+    measure.insertAdjacentHTML("beforeend", blk.html);
+    if(measure.scrollHeight > availH){
+      const last = measure.lastElementChild;
+      measure.removeChild(last);
+      flush();
+      measure.appendChild(last);
+    }
+  }
+  flush();
+  return pages;
+}
+
+/* faces: [INSIDE, COVER, ...본문, BACK, (pad)] */
+let faces=[];
+function buildFaces(){
+  const pages = paginate();
+  let pageNo = 0;
+  const content = pages.map(html=>{
+    pageNo++;
+    return {html, folio:String(pageNo)};
+  });
+  faces = [];
+  faces.push({raw:INSIDE_HTML});
+  faces.push({raw:COVER_HTML});
+  content.forEach(p=> faces.push({html:p.html, folio:p.folio}));
+  faces.push({raw:BACK_HTML});
+  if(faces.length % 2 !== 0) faces.push({raw:INSIDE_HTML}); // 짝수 맞춤
+}
+
+function faceToHTML(f){
+  if(!f) return "";
+  if(f.raw) return f.raw;
+  return `${f.html}${f.folio?`<div class="folio">${f.folio}</div>`:""}`;
+}
+
+/* ====================== 레이아웃 치수 ====================== */
+let single=false, pageW=0, pageH=0, padXv=0, padYv=0, availH=0;
+function computeDims(){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  single = vw < 820;
+  const ratio = 0.685; // 페이지 가로/세로
+  if(single){
+    pageW = Math.min(vw*0.92, 440);
+    pageH = Math.min(pageW/ratio, vh*0.74);
+    pageW = pageH*ratio;
+    document.body.classList.add("single");
+  }else{
+    document.body.classList.remove("single");
+    pageH = Math.min(vh*0.80, 720);
+    pageW = pageH*ratio;
+    if(pageW*2 > vw*0.94){ pageW = (vw*0.94)/2; pageH = pageW/ratio; }
+  }
+  const padX = Math.round(pageW*0.085);
+  const padY = Math.round(pageH*0.072);
+  const fs   = Math.max(13, Math.round(pageW*0.042));
+  padXv=padX; padYv=padY;
+  availH = pageH - padY*2 - 26; // 본문 가용 높이(쪽번호 영역 제외)
+  const root = document.documentElement.style;
+  root.setProperty("--padX", padX+"px");
+  root.setProperty("--padY", padY+"px");
+  root.setProperty("--fs", fs+"px");
+
+  // 페이지/스프레드 크기
+  document.querySelectorAll(".slot").forEach(s=>{ s.style.width=pageW+"px"; s.style.height=pageH+"px"; });
+  const flip = document.getElementById("flipper");
+  flip.style.width=pageW+"px"; flip.style.height=pageH+"px";
+  // 측정 페이지 크기
+  const m = document.getElementById("measure").firstElementChild;
+  m.style.width=pageW+"px"; m.style.height=pageH+"px";
+  const mc = document.getElementById("measureContent");
+  mc.style.width=(pageW - padX*2)+"px";
+  mc.style.height="auto";
+}
+
+/* ====================== 네비게이션 ====================== */
+/* two-page: 오른쪽 면 index R(홀수)로 스프레드 식별. left=R-1, right=R.
+   single : cursor = 보고 있는 면 index. (면 0=inside는 건너뜀) */
+let R=1;        // two-page 커서
+let cursor=1;   // single 커서 (1=cover)
+let animating=false;
+
+const leftEl=document.getElementById("leftContent");
+const rightEl=document.getElementById("rightContent");
+const fFront=document.getElementById("flipFront");
+const fBack=document.getElementById("flipBack");
+const flipper=document.getElementById("flipper");
+const labelEl=document.getElementById("pageLabel");
+const btnPrev=document.getElementById("btnPrev");
+const btnNext=document.getElementById("btnNext");
+
+function renderStatic(){
+  if(single){
+    rightEl.innerHTML = faceToHTML(faces[cursor]);
+    leftEl.innerHTML = "";
+  }else{
+    leftEl.innerHTML  = faceToHTML(faces[R-1]);
+    rightEl.innerHTML = faceToHTML(faces[R]);
+  }
+  injectSky();
+  updateUI();
+}
+function injectSky(){
+  const sky=document.getElementById("sky");
+  if(sky && sky.childElementCount===0){
+    let h="";
+    for(let i=0;i<46;i++){
+      const x=Math.random()*100,y=Math.random()*100,s=(1+Math.random()*1.4).toFixed(1),d=(Math.random()*4).toFixed(2);
+      h+=`<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-delay:${d}s"></i>`;
+    }
+    sky.innerHTML=h;
+  }
+}
+function updateUI(){
+  const last=faces.length-1;
+  if(single){
+    btnPrev.disabled = cursor<=1;
+    btnNext.disabled = cursor>=last;
+    const f=faces[cursor];
+    labelEl.textContent = f && f.folio ? `${f.folio} 쪽` : (cursor===1?"표지":(cursor===last?"뒤표지":""));
+  }else{
+    btnPrev.disabled = R<=1;
+    btnNext.disabled = R>=last;
+    const lf=faces[R-1], rf=faces[R];
+    const nums=[lf&&lf.folio, rf&&rf.folio].filter(Boolean);
+    labelEl.textContent = nums.length? `${nums.join("–")} 쪽` : (R===1?"표지":"");
+  }
+}
+
+function next(){
+  if(animating) return;
+  const last=faces.length-1;
+  if(single){
+    if(cursor>=last) return;
+    animating=true;
+    flipper.className="right"; flipper.style.left="0px"; flipper.style.visibility="visible";
+    fFront.innerHTML=faceToHTML(faces[cursor]);
+    fBack.innerHTML="";
+    rightEl.innerHTML=faceToHTML(faces[cursor+1]); // 밑에서 드러날 다음 면
+    setShade(true);
+    requestAnimationFrame(()=>{ flipper.style.transform="rotateY(-180deg)"; });
+    onFlipEnd(()=>{ cursor++; flipper.style.visibility="hidden"; flipper.style.transform=""; setShade(false); renderStatic(); animating=false; });
+  }else{
+    if(R>=last) return;
+    animating=true;
+    flipper.className="right"; flipper.style.left=pageW+"px"; flipper.style.visibility="visible";
+    fFront.innerHTML=faceToHTML(faces[R]);     // 현재 오른쪽(넘어가는 장 앞면)
+    fBack.innerHTML =faceToHTML(faces[R+1]);   // 넘긴 뒤 왼쪽이 될 면(뒷면)
+    rightEl.innerHTML=faceToHTML(faces[R+2]||null); // 드러날 다음 오른쪽
+    setShade(true);
+    requestAnimationFrame(()=>{ flipper.style.transform="rotateY(-180deg)"; });
+    onFlipEnd(()=>{ R+=2; flipper.style.visibility="hidden"; flipper.style.transform=""; setShade(false); renderStatic(); animating=false; });
+  }
+}
+function prev(){
+  if(animating) return;
+  if(single){
+    if(cursor<=1) return;
+    animating=true;
+    flipper.className="right"; flipper.style.left="0px"; flipper.style.visibility="visible";
+    fFront.innerHTML=faceToHTML(faces[cursor-1]); // 들어올 면
+    fBack.innerHTML="";
+    flipper.style.transition="none";
+    flipper.style.transform="rotateY(-180deg)";
+    rightEl.innerHTML=faceToHTML(faces[cursor]);  // 현재 면(밑)
+    requestAnimationFrame(()=>{ flipper.style.transition=""; setShade(true); requestAnimationFrame(()=>{ flipper.style.transform="rotateY(0deg)"; }); });
+    onFlipEnd(()=>{ cursor--; flipper.style.visibility="hidden"; flipper.style.transform=""; setShade(false); renderStatic(); animating=false; });
+  }else{
+    if(R<=1) return;
+    animating=true;
+    flipper.className="left"; flipper.style.left="0px"; flipper.style.visibility="visible";
+    // 왼쪽에 누워있던 장을 오른쪽으로 되넘김
+    fFront.innerHTML=faceToHTML(faces[R-1]); // 현재 왼쪽(되넘길 장의 바깥면)
+    fBack.innerHTML =faceToHTML(faces[R-2]); // 되넘기면 오른쪽이 될 면
+    leftEl.innerHTML=faceToHTML(faces[R-3]||null); // 드러날 새 왼쪽
+    flipper.style.transition="none";
+    flipper.style.transform="rotateY(0deg)";
+    requestAnimationFrame(()=>{ flipper.style.transition=""; setShade(true); requestAnimationFrame(()=>{ flipper.style.transform="rotateY(180deg)"; }); });
+    onFlipEnd(()=>{ R-=2; flipper.style.visibility="hidden"; flipper.style.transform=""; flipper.className="right"; setShade(false); renderStatic(); animating=false; });
+  }
+}
+function setShade(on){
+  flipper.querySelectorAll(".shade").forEach(s=> s.style.opacity = on? "1":"0");
+}
+function onFlipEnd(cb){
+  let done=false;
+  const handler=()=>{ if(done) return; done=true; flipper.removeEventListener("transitionend",handler); cb(); };
+  flipper.addEventListener("transitionend", handler);
+  setTimeout(handler, 1050); // 보호용
+}
+
+/* ====================== 입력 ====================== */
+document.getElementById("zoneNext").addEventListener("click", next);
+document.getElementById("zonePrev").addEventListener("click", prev);
+btnNext.addEventListener("click", next);
+btnPrev.addEventListener("click", prev);
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); next(); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); prev(); }
+});
+// 스와이프
+let tx=0;
+document.getElementById("book").addEventListener("touchstart", e=>{ tx=e.changedTouches[0].clientX; }, {passive:true});
+document.getElementById("book").addEventListener("touchend", e=>{
+  const dx=e.changedTouches[0].clientX - tx;
+  if(Math.abs(dx)>45){ dx<0 ? next() : prev(); }
+}, {passive:true});
+
+// 힌트 자동 숨김
+let hintTimer=setTimeout(()=>{ const h=document.getElementById("hint"); if(h) h.style.opacity="0"; }, 5000);
+function hideHint(){ const h=document.getElementById("hint"); if(h){ h.style.opacity="0"; } clearTimeout(hintTimer); }
+["click","keydown","touchstart"].forEach(ev=> document.addEventListener(ev, hideHint, {once:true}));
+
+/* ====================== 초기화 / 리사이즈 ====================== */
+function init(){
+  computeDims();
+  buildFaces();
+  // 커서 보존(가능한 범위)
+  const last=faces.length-1;
+  if(single){ if(cursor<1) cursor=1; if(cursor>last) cursor=last; }
+  else { if(R<1) R=1; if(R>last) R=last; if(R%2===0) R=Math.max(1,R-1); }
+  renderStatic();
+  document.getElementById("loading").style.display="none";
+}
+let rzTimer;
+window.addEventListener("resize", ()=>{
+  clearTimeout(rzTimer);
+  rzTimer=setTimeout(()=>{
+    // 현재 위치를 면 인덱스로 환산해 보존
+    const approx = single ? cursor : R;
+    computeDims();
+    buildFaces();
+    const last=faces.length-1;
+    if(single){ cursor=Math.min(Math.max(1,approx),last); }
+    else { R=Math.min(Math.max(1,approx),last); if(R%2===0) R=Math.max(1,R-1); }
+    flipper.style.visibility="hidden"; flipper.style.transform=""; animating=false;
+    renderStatic();
+  }, 180);
+});
+
+if(document.fonts && document.fonts.ready){
+  Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,1500))]).then(init);
+}else{
+  window.addEventListener("load", init);
+}
+</script>
+</body>
+</html>
